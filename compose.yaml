@@ -1,0 +1,27 @@
+name: paperpop
+services:
+  shop:
+    image: nginx:alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${PORT:-8080}:80"
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+      - ./shop.conf:/etc/nginx/conf.d/default.conf:ro
+
+  db:
+    image: python:3.13-alpine
+    command: ["python", "-B", "/app/database.py"]
+    volumes:
+      - ./database.py:/app/database.py:ro
+      - shop-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/status', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  shop-data:
